@@ -7,6 +7,16 @@
   <script src="https://tailwindcss.com"></script>
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
+    /* บังคับซ่อนหน้าที่ไม่ใช้งาน และจัดสีตัวอักษรให้สวยหรู */
+    .hidden { display: none !important; }
+    header { background: rgba(2, 6, 23, 0.85); border-bottom: 1px solid rgba(212, 175, 55, 0.35); padding: 16px 24px; color: #ffffff; }
+    header h2, #pageMenu h3 { color: #ffffff !important; }
+    #pageMenu p, #menuCurrentUser { color: #fde68a !important; }
+    main { max-width: 850px; margin: 0 auto; padding: 24px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .gold-gradient-btn { color: #ffffff !important; border-radius: 16px; padding: 20px; cursor: pointer; }
+    .luxury-card { cursor: pointer; border-radius: 16px; padding: 20px; }
+
     /* บังคับขนาดโลโก้และไอคอนไม่ให้ขยายล้นจอเด็ดขาด */
     svg { max-width: 48px !important; max-height: 48px !important; }
     img { max-width: 100px !important; max-height: 100px !important; }
