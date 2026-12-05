@@ -1,7 +1,7 @@
 // ==========================================
 // ไฟล์ตั้งค่ากลาง (config.js) ใช้ร่วมกันทุกหน้า
 // ==========================================
-const API_URL = 'วาง_URL_ของ_GOOGLE_APPS_SCRIPT_ที่นี่';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwERoVB-1kJ7wFx0p5RFchF_Eo9wPXy6q5mpQKmrBiMuG7g9sgd6H2i-373rpBrLfcv/exec';
 
 // ฟังก์ชันส่งคำสั่งไปที่ Google Apps Script
 async function callApi(payload) {
