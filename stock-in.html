@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>นำเข้าสินค้า / เติมสต๊อก - ระบบหน้าร้านและออกบิล</title>
+  <script src="https://tailwindcss.com"></script>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Prompt', 'Sarabun', sans-serif;
+      background: radial-gradient(circle at top right, #064e3b 0%, #0f172a 60%, #020617 100%);
+      min-height: 100vh;
+    }
+    .luxury-card {
+      background: rgba(255, 255, 255, 0.97);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+    }
+    .gold-gradient-btn {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 50%, #92400e 100%);
+      border: 1px solid rgba(253, 224, 71, 0.4);
+      box-shadow: 0 10px 20px -5px rgba(180, 83, 9, 0.45);
+    }
+  </style>
+</head>
+<body class="text-slate-800 pb-12">
+
+  <!-- แถบหัวข้อด้านบน + ปุ่มกลับหน้าเมนูหลัก -->
+  <header class="bg-slate-950/85 backdrop-blur-md border-b border-amber-500/30 px-4 py-3.5 sticky top-0 z-40">
+    <div class="max-w-3xl mx-auto flex items-center justify-between">
+      <a href="index.html" class="text-amber-300 hover:text-white flex items-center gap-1.5 text-sm font-medium bg-white/5 px-3 py-1.5 rounded-xl border border-amber-500/30">
+        ← กลับหน้าเมนูหลัก
+      </a>
+      <h1 class="text-white font-bold text-base sm:text-lg tracking-wide">📥 นำเข้าสินค้า (เติมสต๊อก)</h1>
+      <span id="headerUser" class="text-xs text-amber-200 hidden sm:inline"></span>
+    </div>
+  </header>
+
+  <main class="max-w-2xl mx-auto p-4 sm:p-6 mt-2">
+    <div class="luxury-card p-6 sm:p-8 rounded-2xl space-y-5">
+      
+      <div class="border-b border-amber-500/30 pb-3 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-emerald-950">บันทึกรับสินค้าเข้าคลัง</h2>
+          <p class="text-xs text-slate-500">เลือกสินค้าเดิมเพื่อบวกเพิ่ม หรือพิมพ์ชื่อสินค้าใหม่</p>
+        </div>
+        <a href="stock.html" class="text-xs font-semibold text-emerald-800 hover:underline">
+          📦 ดูยอดสต๊อกทั้งหมด →
+        </a>
+      </div>
+
+      <!-- 1. เลือกสินค้าเดิมจากในระบบ -->
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">เลือกสินค้าเดิมที่มีในระบบ (หรือเลือกเพิ่มรายการใหม่)</label>
+        <select id="stockSelector" onchange="onSelectStockItem()" class="w-full border border-slate-300 rounded-xl p-3 text-sm bg-slate-50 focus:border-amber-500 focus:outline-none">
+          <option value="__NEW__">+ เพิ่มสินค้าตัวใหม่เข้าสต๊อก</option>
+        </select>
+      </div>
+
+      <!-- 2. ชื่อสินค้า + หน่วยนับ -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">ชื่อสินค้า</label>
+          <input type="text" id="inItemName" placeholder="เช่น น้ำอัดลม, เบียร์, ยาสีฟัน"
+            class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:border-amber-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">หน่วยนับ</label>
+          <input type="text" id="inItemUnit" placeholder="ขวด / ชิ้น / แพ็ก"
+            class="w-full border border-slate-300 rounded-xl p-3 text-sm text-center focus:border-amber-500 focus:outline-none">
+        </div>
+      </div>
+
+      <!-- 3. จำนวนที่รับเข้า + แสดงยอดคงเหลือเดิม -->
+      <div class="grid grid-cols-2 gap-4 bg-emerald-50/70 p-4 rounded-xl border border-emerald-200">
+        <div>
+          <span class="block text-xs text-slate-500 font-semibold">คงเหลือในคลังปัจจุบัน</span>
+          <div id="currentQtyDisplay" class="text-2xl font-bold text-slate-700 mt-1">0</div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-emerald-900 mb-1">จำนวนที่รับเข้า (+)</label>
+          <input type="number" id="inAddQty" min="1" placeholder="ระบุจำนวน"
+            class="w-full border-2 border-emerald-500 rounded-xl p-2 text-lg font-bold text-center text-emerald-950 focus:outline-none">
+        </div>
+      </div>
+
+      <!-- 4. หมายเหตุการนำเข้า -->
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">หมายเหตุ / แหล่งที่ซื้อ (ถ้ามี)</label>
+        <input type="text" id="inNote" placeholder="เช่น ซื้อจากแม็คโคร / เลขที่บิลรับของ"
+          class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:border-amber-500 focus:outline-none">
+      </div>
+
+      <!-- ปุ่มบันทึกการเติมสต๊อก -->
+      <button onclick="submitStockIn()" id="btnSubmitStock"
+        class="w-full gold-gradient-btn text-white font-bold text-base py-3.5 rounded-xl active:scale-[0.98] transition">
+        ✅ บันทึกนำเข้าสินค้า (เติมสต๊อก)
+      </button>
+
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    const currentStaff = requireLogin();
+    let stockList = [];
+
+    if (currentStaff) {
+      document.getElementById('headerUser').textContent = 'ผู้ใช้งาน: ' + currentStaff.fullName;
+      loadStockOptions();
+    }
+
+    async function loadStockOptions() {
+      try {
+        const res = await callApi({ action: 'getStock' });
+        if (!res.success) return;
+        stockList = res.stock || [];
+        const sel = document.getElementById('stockSelector');
+        sel.innerHTML = '<option value="__NEW__">+ เพิ่มสินค้าตัวใหม่เข้าสต๊อก</option>';
+        stockList.forEach((it, idx) => {
+          const opt = document.createElement('option');
+          opt.value = idx;
+          opt.textContent = `${it.name} (คงเหลือปัจจุบัน: ${it.qty} ${it.unit})`;
+          sel.appendChild(opt);
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function onSelectStockItem() {
+      const val = document.getElementById('stockSelector').value;
+      if (val === '__NEW__') {
+        document.getElementById('inItemName').value = '';
+        document.getElementById('inItemName').readOnly = false;
+        document.getElementById('inItemUnit').value = '';
+        document.getElementById('currentQtyDisplay').textContent = '0';
+      } else {
+        const item = stockList[val];
+        document.getElementById('inItemName').value = item.name;
+        document.getElementById('inItemName').readOnly = true;
+        document.getElementById('inItemUnit').value = item.unit;
+        document.getElementById('currentQtyDisplay').textContent = `${item.qty} ${item.unit}`;
+      }
+    }
+
+    async function submitStockIn() {
+      const selVal = document.getElementById('stockSelector').value;
+      const name = document.getElementById('inItemName').value.trim();
+      const unit = document.getElementById('inItemUnit').value.trim() || 'ชิ้น';
+      const addQty = parseFloat(document.getElementById('inAddQty').value) || 0;
+      const note = document.getElementById('inNote').value.trim();
+
+      if (!name || addQty <= 0) {
+        alert('กรุณาระบุชื่อสินค้าและจำนวนที่รับเข้าให้ถูกต้องครับ');
+        return;
+      }
+
+      const btn = document.getElementById('btnSubmitStock');
+      btn.disabled = true;
+      btn.textContent = '⏳ กำลังบันทึกสต๊อก...';
+
+      const itemId = selVal !== '__NEW__' ? stockList[selVal].id : '';
+
+      try {
+        const res = await callApi({
+          action: 'addStock',
+          payload: {
+            id: itemId,
+            name: name,
+            unit: unit,
+            addQty: addQty,
+            note: note,
+            staffName: currentStaff.fullName
+          }
+        });
+        if (res.success) {
+          alert(`✅ นำเข้า "${name}" จำนวน +${addQty} ${unit} เรียบร้อยแล้ว!`);
+          document.getElementById('inAddQty').value = '';
+          document.getElementById('inNote').value = '';
+          await loadStockOptions();
+          onSelectStockItem();
+        } else {
+          alert('เกิดข้อผิดพลาด: ' + (res.message || 'บันทึกไม่สำเร็จ'));
+        }
+      } catch (e) {
+        alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✅ บันทึกนำเข้าสินค้า (เติมสต๊อก)';
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ออกใบเสร็จรับเงิน - ระบบหน้าร้านและออกบิล</title>
+  <script src="https://tailwindcss.com"></script>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Prompt', 'Sarabun', sans-serif;
+      background: radial-gradient(circle at top right, #064e3b 0%, #0f172a 60%, #020617 100%);
+      min-height: 100vh;
+    }
+    .luxury-card {
+      background: rgba(255, 255, 255, 0.97);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+    }
+    .gold-gradient-btn {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 50%, #92400e 100%);
+      border: 1px solid rgba(253, 224, 71, 0.4);
+      box-shadow: 0 8px 18px -5px rgba(180, 83, 9, 0.45);
+    }
+    /* ตั้งค่าหน้ากระดาษ A5 แนวตั้ง (148mm x 210mm) อยู่กลางจอ */
+    .a5-paper {
+      font-family: 'Sarabun', sans-serif;
+      width: 148mm;
+      min-height: 210mm;
+      background: #ffffff;
+      margin: 0 auto;
+      padding: 10mm 12mm;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .editable-input {
+      border: 1px dashed #cbd5e1;
+      background: #f8fafc;
+      border-radius: 3px;
+      padding: 1px 4px;
+      width: 100%;
+    }
+    .editable-input:focus {
+      outline: none;
+      border-color: #d97706;
+      background: #ffffff;
+    }
+    @media print {
+      body { background: white !important; margin: 0; padding: 0; }
+      .no-print { display: none !important; }
+      .a5-paper {
+        box-shadow: none !important;
+        margin: 0 !important;
+        width: 148mm;
+        height: 210mm;
+        padding: 8mm 10mm;
+        page-break-after: always;
+      }
+      .editable-input {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+      }
+      @page {
+        size: A5 portrait;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 pb-12">
+
+  <!-- แถบหัวข้อด้านบน + ปุ่มกลับหน้าเมนูหลัก (ซ่อนตอนพิมพ์) -->
+  <header class="bg-slate-950/85 backdrop-blur-md border-b border-amber-500/30 px-4 py-3 sticky top-0 z-40 no-print">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      <a href="index.html" class="text-amber-300 hover:text-white flex items-center gap-1.5 text-sm font-medium bg-white/5 px-3 py-1.5 rounded-xl border border-amber-500/30">
+        ← กลับหน้าเมนูหลัก
+      </a>
+      <h1 class="text-white font-bold text-base sm:text-lg tracking-wide">🧾 ออกใบเสร็จรับเงิน (A5)</h1>
+      <span id="headerUser" class="text-xs text-amber-200 hidden sm:inline"></span>
+    </div>
+  </header>
+
+  <!-- แถบเครื่องมือควบคุมการออกบิล (ซ่อนตอนพิมพ์) -->
+  <div class="max-w-3xl mx-auto px-4 pt-5 pb-4 no-print">
+    <div class="luxury-card p-5 rounded-2xl space-y-4">
+      
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-slate-700 mb-1">📋 ดึงข้อมูลลูกค้าจากการจองเดิม (หรือเลือกบิลหน้าร้าน)</label>
+          <select id="bookingSelector" onchange="onSelectBooking()" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-slate-50 focus:border-amber-500 focus:outline-none">
+            <option value="">-- บิลใหม่ (ลูกค้าหน้าร้าน / Walk-in) --</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">📅 วันที่ในใบเสร็จ</label>
+          <input type="text" id="billDateControl" oninput="syncDateToBill(this.value)" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm text-center font-semibold focus:border-amber-500 focus:outline-none">
+        </div>
+      </div>
+
+      <!-- ปุ่มกดเพิ่มรายการห้องพัก/สินค้าเสริมด่วน -->
+      <div class="border-t border-slate-200 pt-3">
+        <span class="text-xs font-bold text-slate-600 block mb-2">➕ คลิกเพื่อเพิ่มรายการลงในบิลทันที:</span>
+        <div id="quickItemsContainer" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- สถานะเลขบิล + ปุ่มสั่งพิมพ์ -->
+      <div class="border-t border-slate-200 pt-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs text-slate-600">
+          สถานะเลขบิล: <span id="billLockStatus" class="font-bold text-amber-700">รอสั่งพิมพ์ (รันเลขบิลอัตโนมัติ)</span>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="resetNewBill()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold px-4 py-2.5 rounded-xl transition">
+            🔄 ล้างบิลใหม่
+          </button>
+          <button onclick="saveAndPrintBill()" id="printBillBtn" class="gold-gradient-btn text-white text-sm font-bold px-5 py-2.5 rounded-xl active:scale-[0.98] transition flex items-center gap-1.5">
+            🖨️ บันทึก &amp; พิมพ์ใบเสร็จ (A5)
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  <!-- ==================================================== -->
+  <!-- ตัวกระดาษใบเสร็จรับเงินขนาด A5 แนวตั้ง (อยู่กลางจอ) -->
+  <!-- ==================================================== -->
+  <div class="px-2 overflow-x-auto">
+    <div class="a5-paper text-[12px] leading-snug text-gray-900">
+      
+      <!-- ส่วนบน: หัวบิล + ข้อมูลลูกค้า + ตารางรายการ -->
+      <div>
+        <!-- หัวบริษัท / โรงแรม -->
+        <div class="flex items-start justify-between border-b-2 border-gray-800 pb-2 mb-2">
+          <div class="flex items-center gap-2.5">
+            <img id="billLogo" src="" alt="Logo" class="w-12 h-12 object-contain hidden">
+            <div>
+              <h1 id="billHotelName" class="text-[15px] font-bold text-gray-900">Wanna Garden Resort</h1>
+              <p id="billHotelAddress" class="text-[10.5px] text-gray-600">ต.เกาะตาเลี้ยง อ.ศรีสำโรง จ.สุโขทัย</p>
+              <p class="text-[10.5px] text-gray-600">
+                <span id="billTaxIdWrap">เลขประจำตัวผู้เสียภาษี: <span id="billHotelTaxId">-</span></span>
+                <span id="billPhoneWrap" class="ml-2">โทร: <span id="billHotelPhone">-</span></span>
+              </p>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="border border-gray-800 px-2.5 py-0.5 font-bold text-[13px] tracking-wide mb-1">
+              ใบเสร็จรับเงิน
+            </div>
+            <div class="text-[11px]">เลขที่: <b id="billNoDisplay" class="text-red-700">ยังไม่ออกเลข</b></div>
+            <div class="text-[11px]">วันที่: <input type="text" id="billDateDisplay" class="editable-input w-20 text-right font-semibold"></div>
+          </div>
+        </div>
+
+        <!-- ข้อมูลลูกค้า (แก้สดบนบิลได้) -->
+        <div class="border border-gray-400 rounded p-2 mb-2.5 space-y-1 text-[11px]">
+          <div class="flex items-center gap-1">
+            <span class="font-bold w-20 shrink-0">ได้รับเงินจาก:</span>
+            <input type="text" id="billCustName" placeholder="ชื่อลูกค้า / ชื่อบริษัท" class="editable-input font-semibold">
+          </div>
+          <div class="flex items-center gap-1">
+            <span class="font-bold w-20 shrink-0">ที่อยู่:</span>
+            <input type="text" id="billCustAddress" placeholder="ที่อยู่ลูกค้า (ถ้ามี)" class="editable-input">
+          </div>
+          <div class="flex items-center gap-1">
+            <span class="font-bold w-20 shrink-0">เลขผู้เสียภาษี:</span>
+            <input type="text" id="billCustTaxId" placeholder="เลขประจำตัวผู้เสียภาษีลูกค้า (ถ้ามี)" class="editable-input">
+          </div>
+        </div>
+
+        <!-- ตารางรายการ 10 แถว (แก้จำนวน/หน่วย/ราคาได้สดๆ บนบิล) -->
+        <table class="w-full border-collapse border border-gray-800 text-[11px]">
+          <thead>
+            <tr class="bg-gray-100 border-b border-gray-800">
+              <th class="border-r border-gray-800 py-1 px-1 w-8 text-center">ลำดับ</th>
+              <th class="border-r border-gray-800 py-1 px-1.5 text-left">รายการ</th>
+              <th class="border-r border-gray-800 py-1 px-1 w-12 text-center">จำนวน</th>
+              <th class="border-r border-gray-800 py-1 px-1 w-14 text-center">หน่วย</th>
+              <th class="border-r border-gray-800 py-1 px-1 w-16 text-right">ราคา/หน่วย</th>
+              <th class="py-1 px-1.5 w-20 text-right">จำนวนเงิน</th>
+            </tr>
+          </thead>
+          <tbody id="billItemsBody"></tbody>
+          <tfoot>
+            <tr class="border-t-2 border-gray-800 font-bold bg-gray-50">
+              <td colspan="4" class="border-r border-gray-800 py-1.5 px-2 text-center text-[11px]" id="thaiBahtText">
+                (ศูนย์บาทถ้วน)
+              </td>
+              <td class="border-r border-gray-800 py-1.5 px-1 text-right">รวมเป็นเงิน</td>
+              <td class="py-1.5 px-1.5 text-right text-[13px]" id="billGrandTotal">0.00</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <!-- หมายเหตุวันเข้าพักอัตโนมัติ + พิมพ์ต่อท้ายได้ -->
+        <div class="mt-2 text-[11px] flex items-start gap-1">
+          <span class="font-bold shrink-0 pt-0.5">หมายเหตุ:</span>
+          <textarea id="billNote" rows="2" placeholder="ระบุวันเข้าพัก หรือข้อความเพิ่มเติม..." class="editable-input resize-none leading-tight"></textarea>
+        </div>
+      </div>
+
+      <!-- ส่วนล่าง: QR Code ธนาคาร + ลายเซ็นชื่อจริงผู้รับเงิน -->
+      <div class="pt-2 border-t border-gray-300 flex items-end justify-between text-[11px]">
+        <div class="flex items-center gap-2">
+          <img id="billQrImg" src="" alt="QR Payment" class="w-16 h-16 object-contain border border-gray-200 p-0.5 hidden">
+          <div id="billQrText" class="text-[10px] text-gray-500 hidden">
+            สแกน QR Code เพื่อชำระเงิน<br>ขอบคุณที่ใช้บริการครับ/ค่ะ
+          </div>
+        </div>
+
+        <div class="text-center w-48">
+          <div class="border-b border-dotted border-gray-800 h-7 mb-1"></div>
+          <div class="font-semibold">(<span id="billReceiverName">........................................</span>)</div>
+          <div class="text-[10px] text-gray-600">ผู้รับเงิน / พนักงานออกบิล</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  <script src="config.js"></script>
+  <script>
+    const currentStaff = requireLogin();
+    let appConfig = {};
+    let appItems = [];
+    let appBookings = [];
+    let currentBookingId = '';
+
+    if (currentStaff) {
+      document.getElementById('headerUser').textContent = 'ผู้ใช้งาน: ' + currentStaff.fullName;
+      document.getElementById('billReceiverName').textContent = currentStaff.fullName;
+      initBillingPage();
+    }
+
+    async function initBillingPage() {
+      initBillTable();
+      resetNewBill();
+      try {
+        const data = await callApi({ action: 'getInitData' });
+        if (!data.success) return;
+        appConfig = data.config || {};
+        appItems = data.items || [];
+        appBookings = data.bookings || [];
+        localStorage.setItem('wg_pos_config', JSON.stringify(appConfig));
+
+        applyHeaderConfig();
+        renderQuickItems();
+        renderBookingSelector();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function applyHeaderConfig() {
+      document.getElementById('billHotelName').textContent = appConfig.hotel_name || 'Wanna Garden Resort';
+      document.getElementById('billHotelAddress').textContent = appConfig.hotel_address || '';
+      document.getElementById('billHotelTaxId').textContent = appConfig.tax_id || '-';
+      document.getElementById('billTaxIdWrap').classList.toggle('hidden', !appConfig.tax_id);
+      document.getElementById('billHotelPhone').textContent = appConfig.phone || '-';
+      document.getElementById('billPhoneWrap').classList.toggle('hidden', !appConfig.phone);
+
+      const logoEl = document.getElementById('billLogo');
+      logoEl.src = appConfig.logo_url || '';
+      logoEl.classList.toggle('hidden', !appConfig.logo_url);
+
+      const qrEl = document.getElementById('billQrImg');
+      qrEl.src = appConfig.qr_url || '';
+      qrEl.classList.toggle('hidden', !appConfig.qr_url);
+      document.getElementById('billQrText').classList.toggle('hidden', !appConfig.qr_url);
+    }
+
+    function initBillTable() {
+      const tbody = document.getElementById('billItemsBody');
+      tbody.innerHTML = '';
+      for (let i = 0; i < 10; i++) {
+        const tr = document.createElement('tr');
+        tr.className = 'border-b border-gray-300 h-6';
+        tr.innerHTML = `
+          <td class="border-r border-gray-800 text-center text-gray-500">${i + 1}</td>
+          <td class="border-r border-gray-800 px-1"><input type="text" id="item_name_${i}" class="editable-input"></td>
+          <td class="border-r border-gray-800 px-1"><input type="number" step="any" id="item_qty_${i}" oninput="calcRow(${i})" class="editable-input text-center"></td>
+          <td class="border-r border-gray-800 px-1"><input type="text" id="item_unit_${i}" class="editable-input text-center"></td>
+          <td class="border-r border-gray-800 px-1"><input type="number" step="any" id="item_price_${i}" oninput="calcRow(${i})" class="editable-input text-right"></td>
+          <td class="px-1.5 text-right font-semibold" id="item_total_${i}"></td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderQuickItems() {
+      const container = document.getElementById('quickItemsContainer');
+      container.innerHTML = '';
+      appItems.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = item.category === 'ห้องพัก'
+          ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs px-2.5 py-1 rounded-lg font-medium'
+          : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs px-2.5 py-1 rounded-lg font-medium';
+        btn.textContent = `+ ${item.name} (${item.price}฿)`;
+        btn.onclick = () => addItemToBill(item.name, 1, item.unit, item.price);
+        container.appendChild(btn);
+      });
+    }
+
+    function addItemToBill(name, qty, unit, price) {
+      for (let i = 0; i < 10; i++) {
+        const nameEl = document.getElementById(`item_name_${i}`);
+        if (!nameEl.value.trim()) {
+          nameEl.value = name;
+          document.getElementById(`item_qty_${i}`).value = qty;
+          document.getElementById(`item_unit_${i}`).value = unit;
+          document.getElementById(`item_price_${i}`).value = price;
+          calcRow(i);
+          return;
+        }
+      }
+      alert('รายการในบิลเต็ม 10 แถวแล้วครับ');
+    }
+
+    function renderBookingSelector() {
+      const sel = document.getElementById('bookingSelector');
+      sel.innerHTML = '<option value="">-- บิลใหม่ (ลูกค้าหน้าร้าน / Walk-in) --</option>';
+      appBookings.forEach((b, idx) => {
+        const cName = b.name || b.customer_name || b.guest_name || b['ชื่อลูกค้า'] || b['ชื่อ-นามสกุล'] || Object.values(b)[2] || 'ไม่ระบุชื่อ';
+        const room = b.room || b.room_name || b['ห้องพัก'] || '';
+        const lockedBadge = b.lockedBill ? ` [ออกบิลแล้ว: ${b.lockedBill.billNo}]` : '';
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = `${b.bookingId} - ${cName} ${room ? '(' + room + ')' : ''}${lockedBadge}`;
+        sel.appendChild(opt);
+      });
+    }
+    function calcRow(idx) {
+      const qty = parseFloat(document.getElementById(`item_qty_${idx}`).value) || 0;
+      const price = parseFloat(document.getElementById(`item_price_${idx}`).value) || 0;
+      const totalEl = document.getElementById(`item_total_${idx}`);
+      totalEl.textContent = (qty > 0 || price > 0)
+        ? (qty * price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        : '';
+      calcGrandTotal();
+    }
+
+    function calcGrandTotal() {
+      let grand = 0;
+      for (let i = 0; i < 10; i++) {
+        const qty = parseFloat(document.getElementById(`item_qty_${i}`).value) || 0;
+        const price = parseFloat(document.getElementById(`item_price_${i}`).value) || 0;
+        grand += (qty * price);
+      }
+      document.getElementById('billGrandTotal').textContent = grand.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById('thaiBahtText').textContent = '(' + ThaiBaht(grand) + ')';
+      return grand;
+    }
+
+    function onSelectBooking() {
+      const idx = document.getElementById('bookingSelector').value;
+      if (idx === '') { resetNewBill(); return; }
+      const b = appBookings[idx];
+      currentBookingId = b.bookingId;
+      clearBillRowsOnly();
+
+      if (b.lockedBill) {
+        const lb = b.lockedBill;
+        document.getElementById('billNoDisplay').textContent = lb.billNo;
+        document.getElementById('billLockStatus').innerHTML = `<span class="text-emerald-700">🔒 ล็อกเลขบิลถาวรแล้ว (${lb.billNo})</span>`;
+        syncDateToBill(lb.printDate);
+        document.getElementById('billCustName').value = lb.customerName || '';
+        document.getElementById('billCustAddress').value = lb.customerAddress || '';
+        document.getElementById('billCustTaxId').value = lb.customerTaxID || '';
+        document.getElementById('billNote').value = lb.note || '';
+        (lb.items || []).forEach((it, i) => {
+          if (i < 10) {
+            document.getElementById(`item_name_${i}`).value = it.name || '';
+            document.getElementById(`item_qty_${i}`).value = it.qty || '';
+            document.getElementById(`item_unit_${i}`).value = it.unit || '';
+            document.getElementById(`item_price_${i}`).value = it.price || '';
+            calcRow(i);
+          }
+        });
+        return;
+      }
+
+      document.getElementById('billNoDisplay').textContent = 'ยังไม่ออกเลข';
+      document.getElementById('billLockStatus').innerHTML = `<span class="text-amber-700">รอสั่งพิมพ์ (รันเลขบิลและล็อกถาวร)</span>`;
+
+      const cName = b.name || b.customer_name || b.guest_name || b['ชื่อลูกค้า'] || b['ชื่อ-นามสกุล'] || '';
+      const room = b.room || b.room_name || b['ห้องพัก'] || 'ค่าห้องพัก';
+      const nights = parseFloat(b.nights || b['จำนวนคืน'] || 1) || 1;
+      const total = parseFloat(b.total || b.price || b.amount || b['ยอดรวม'] || b['ราคา'] || 0) || 0;
+      const pricePerNight = nights > 0 ? (total / nights) : total;
+      const checkin = b.checkin || b.check_in || b['วันเข้าพัก'] || '';
+      const checkout = b.checkout || b.check_out || b['วันออก'] || '';
+
+      document.getElementById('billCustName').value = cName;
+      if (checkin || checkout) document.getElementById('billNote').value = `เข้าพักวันที่: ${checkin} ${checkout ? 'ถึง ' + checkout : ''}`;
+      if (room || total > 0) addItemToBill(room, nights, 'คืน', pricePerNight);
+    }
+
+    function clearBillRowsOnly() {
+      for (let i = 0; i < 10; i++) {
+        document.getElementById(`item_name_${i}`).value = '';
+        document.getElementById(`item_qty_${i}`).value = '';
+        document.getElementById(`item_unit_${i}`).value = '';
+        document.getElementById(`item_price_${i}`).value = '';
+        document.getElementById(`item_total_${i}`).textContent = '';
+      }
+      calcGrandTotal();
+    }
+
+    function resetNewBill() {
+      currentBookingId = '';
+      document.getElementById('bookingSelector').value = '';
+      document.getElementById('billNoDisplay').textContent = 'ยังไม่ออกเลข';
+      document.getElementById('billLockStatus').innerHTML = `<span class="text-amber-700">รอสั่งพิมพ์ (รันเลขบิลอัตโนมัติ)</span>`;
+      document.getElementById('billCustName').value = '';
+      document.getElementById('billCustAddress').value = '';
+      document.getElementById('billCustTaxId').value = '';
+      document.getElementById('billNote').value = '';
+      
+      const today = new Date();
+      syncDateToBill(`${String(today.getDate()).padStart(2,'0')}/${String(today.getMonth()+1).padStart(2,'0')}/${today.getFullYear()+543}`);
+      clearBillRowsOnly();
+    }
+
+    function syncDateToBill(val) {
+      document.getElementById('billDateControl').value = val;
+      document.getElementById('billDateDisplay').value = val;
+    }
+
+    async function saveAndPrintBill() {
+      const btn = document.getElementById('printBillBtn');
+      const items = [];
+      for (let i = 0; i < 10; i++) {
+        const name = document.getElementById(`item_name_${i}`).value.trim();
+        const qty = parseFloat(document.getElementById(`item_qty_${i}`).value) || 0;
+        const unit = document.getElementById(`item_unit_${i}`).value.trim();
+        const price = parseFloat(document.getElementById(`item_price_${i}`).value) || 0;
+        if (name || qty > 0 || price > 0) items.push({ name, qty, unit, price });
+      }
+      if (items.length === 0) { alert('กรุณากรอกรายการอย่างน้อย 1 รายการก่อนสั่งพิมพ์ครับ'); return; }
+
+      btn.disabled = true;
+      btn.textContent = '⏳ กำลังบันทึกและล็อกเลขบิล...';
+
+      const billData = {
+        bookingId: currentBookingId,
+        printDate: document.getElementById('billDateDisplay').value,
+        customerName: document.getElementById('billCustName').value.trim(),
+        customerAddress: document.getElementById('billCustAddress').value.trim(),
+        customerTaxID: document.getElementById('billCustTaxId').value.trim(),
+        items: items,
+        totalAmount: calcGrandTotal(),
+        note: document.getElementById('billNote').value.trim(),
+        receiverName: currentStaff ? currentStaff.fullName : ''
+      };
+
+      try {
+        const res = await callApi({ action: 'saveBill', billData });
+        if (res.success) {
+          document.getElementById('billNoDisplay').textContent = res.billNo;
+          document.getElementById('billLockStatus').innerHTML = `<span class="text-emerald-700">🔒 ล็อกเลขบิลถาวรแล้ว (${res.billNo})</span>`;
+          setTimeout(() => { window.print(); }, 300);
+          initBillingPage();
+        } else {
+          alert('เกิดข้อผิดพลาด: ' + res.message);
+        }
+      } catch (e) {
+        alert('ไม่สามารถบันทึกข้อมูลได้ กรุณาลองใหม่อีกครั้ง');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '🖨️ บันทึก &amp; พิมพ์ใบเสร็จ (A5)';
+      }
+    }
+
+    function ThaiBaht(num) {
+      if (isNaN(num) || num === 0) return 'ศูนย์บาทถ้วน';
+      num = num.toFixed(2);
+      const nArr = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า', 'สิบ'];
+      const dArr = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน', 'ล้าน'];
+      let txt = '';
+      const [intP, decP] = num.split('.');
+      if (parseInt(intP) > 0) {
+        const len = intP.length;
+        for (let i = 0; i < len; i++) {
+          const n = parseInt(intP.charAt(i));
+          const pos = len - i - 1;
+          if (n !== 0) {
+            if (pos % 6 === 1 && n === 1) txt += '';
+            else if (pos % 6 === 1 && n === 2) txt += 'ยี่';
+            else if (pos % 6 === 0 && n === 1 && i > 0 && intP.charAt(i - 1) !== '0') txt += 'เอ็ด';
+            else txt += nArr[n];
+            txt += dArr[pos % 6];
+          }
+          if (pos !== 0 && pos % 6 === 0) txt += 'ล้าน';
+        }
+        txt += 'บาท';
+      }
+      if (decP === '00') txt += 'ถ้วน';
+      else {
+        for (let i = 0; i < 2; i++) {
+          const n = parseInt(decP.charAt(i));
+          if (n !== 0) {
+            if (i === 0 && n === 1) txt += '';
+            else if (i === 0 && n === 2) txt += 'ยี่';
+            else if (i === 1 && n === 1 && decP.charAt(0) !== '0') txt += 'เอ็ด';
+            else txt += nArr[n];
+            txt += (i === 0) ? 'สิบ' : 'สตางค์';
+          }
+        }
+      }
+      return txt;
+    }
+  </script>
+</body>
+</html>

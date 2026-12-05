@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ตั้งค่าระบบ - ระบบหน้าร้านและออกบิล</title>
+  <script src="https://tailwindcss.com"></script>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Prompt', 'Sarabun', sans-serif;
+      background: radial-gradient(circle at top right, #064e3b 0%, #0f172a 60%, #020617 100%);
+      min-height: 100vh;
+    }
+    .luxury-card {
+      background: rgba(255, 255, 255, 0.97);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+    }
+    .gold-gradient-btn {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 50%, #92400e 100%);
+      border: 1px solid rgba(253, 224, 71, 0.4);
+      box-shadow: 0 10px 20px -5px rgba(180, 83, 9, 0.45);
+    }
+  </style>
+</head>
+<body class="text-slate-800 pb-12">
+
+  <!-- แถบด้านบน + ปุ่มกลับหน้าเมนูหลัก -->
+  <header class="bg-slate-950/80 backdrop-blur-md border-b border-amber-500/30 px-4 py-3.5 sticky top-0 z-40">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      <a href="index.html" class="text-amber-300 hover:text-white flex items-center gap-1.5 text-sm font-medium bg-white/5 px-3 py-1.5 rounded-xl border border-amber-500/30">
+        ← กลับหน้าเมนูหลัก
+      </a>
+      <h1 class="text-white font-bold text-base sm:text-lg tracking-wide">⚙️ ตั้งค่าระบบ (White-Label)</h1>
+      <span id="headerUser" class="text-xs text-amber-200 hidden sm:inline"></span>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto p-4 sm:p-6 space-y-6 mt-2">
+
+    <!-- 1. ตั้งค่าข้อมูลกิจการ / โลโก้ / QR Code -->
+    <section class="luxury-card p-6 rounded-2xl">
+      <h2 class="text-lg font-bold text-emerald-950 border-b border-amber-500/30 pb-2.5 mb-4 flex items-center gap-2">
+        🏢 ข้อมูลกิจการ โลโก้ และหัวใบเสร็จ
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">ชื่อบริษัท / โรงแรม / ร้านค้า</label>
+          <input type="text" id="cfgHotelName" class="w-full border border-slate-300 rounded-xl p-2.5 focus:border-amber-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">คำนำหน้าเลขบิล (เช่น WG)</label>
+          <input type="text" id="cfgBillPrefix" class="w-full border border-slate-300 rounded-xl p-2.5 focus:border-amber-500 focus:outline-none">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-semibold text-slate-700 mb-1">ที่อยู่ (แสดงบนหัวบิล)</label>
+          <input type="text" id="cfgHotelAddress" class="w-full border border-slate-300 rounded-xl p-2.5 focus:border-amber-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">เลขประจำตัวผู้เสียภาษี</label>
+          <input type="text" id="cfgTaxId" class="w-full border border-slate-300 rounded-xl p-2.5 focus:border-amber-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">เบอร์โทรศัพท์</label>
+          <input type="text" id="cfgPhone" class="w-full border border-slate-300 rounded-xl p-2.5 focus:border-amber-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">ลิงก์รูปโลโก้ (URL รูปภาพ)</label>
+          <input type="text" id="cfgLogoUrl" placeholder="https://..." class="w-full border border-slate-300 rounded-xl p-2.5 focus:border-amber-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">ลิงก์รูป QR Code ธนาคาร (URL รูปภาพ)</label>
+          <input type="text" id="cfgQrUrl" placeholder="https://..." class="w-full border border-slate-300 rounded-xl p-2.5 focus:border-amber-500 focus:outline-none">
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. รายการห้องพักและสินค้าเสริม -->
+    <section class="luxury-card p-6 rounded-2xl">
+      <div class="flex justify-between items-center border-b border-amber-500/30 pb-2.5 mb-4">
+        <h2 class="text-lg font-bold text-emerald-950">🛏️ รายการห้องพัก และ สินค้าเสริม</h2>
+        <button onclick="addItemRow()" class="bg-emerald-800 hover:bg-emerald-900 text-amber-200 text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+          + เพิ่มรายการ
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-100 text-slate-700">
+            <tr>
+              <th class="p-2.5 rounded-tl-lg">หมวดหมู่</th>
+              <th class="p-2.5">ชื่อรายการ</th>
+              <th class="p-2.5 w-24">หน่วยนับ</th>
+              <th class="p-2.5 w-28 text-right">ราคาเริ่มต้น</th>
+              <th class="p-2.5 w-12 text-center rounded-tr-lg">ลบ</th>
+            </tr>
+          </thead>
+          <tbody id="itemsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. ผู้ใช้งานระบบ (USER + PASS + ชื่อผู้รับเงินจริง) -->
+    <section class="luxury-card p-6 rounded-2xl">
+      <div class="flex justify-between items-center border-b border-amber-500/30 pb-2.5 mb-4">
+        <h2 class="text-lg font-bold text-emerald-950">👤 ผู้ใช้งานระบบ (USER / PASS / ชื่อผู้รับเงิน)</h2>
+        <button onclick="addUserRow()" class="bg-emerald-800 hover:bg-emerald-900 text-amber-200 text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+          + เพิ่มผู้ใช้งาน
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-100 text-slate-700">
+            <tr>
+              <th class="p-2.5 w-32 rounded-tl-lg">USER</th>
+              <th class="p-2.5 w-28">PASS</th>
+              <th class="p-2.5">ชื่อ-นามสกุลจริง (ขึ้นท้ายบิล)</th>
+              <th class="p-2.5 w-28">สิทธิ์</th>
+              <th class="p-2.5 w-12 text-center rounded-tr-lg">ลบ</th>
+            </tr>
+          </thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ปุ่มบันทึกการตั้งค่าทั้งหมด -->
+    <div class="text-center pt-2">
+      <button onclick="saveAllSettings()" id="saveBtn"
+        class="gold-gradient-btn text-white font-bold text-base px-10 py-3.5 rounded-2xl active:scale-[0.98] transition">
+        💾 บันทึกการตั้งค่าทั้งหมด
+      </button>
+    </div>
+
+  </main>
+  <script src="config.js"></script>
+  <script>
+    // ตรวจสอบสิทธิ์การล็อกอินเมื่อเปิดหน้า
+    const currentStaff = requireLogin();
+    if (currentStaff) {
+      document.getElementById('headerUser').textContent = 'ผู้ใช้งาน: ' + currentStaff.fullName;
+      loadSettingsData();
+    }
+
+    // โหลดข้อมูลตั้งค่าทั้งหมดจาก Google Sheets
+    async function loadSettingsData() {
+      try {
+        const res = await callApi({ action: 'getInitData' });
+        if (!res.success) return;
+
+        const cfg = res.config || {};
+        localStorage.setItem('wg_pos_config', JSON.stringify(cfg));
+
+        document.getElementById('cfgHotelName').value = cfg.hotel_name || '';
+        document.getElementById('cfgBillPrefix').value = cfg.bill_prefix || 'WG';
+        document.getElementById('cfgHotelAddress').value = cfg.hotel_address || '';
+        document.getElementById('cfgTaxId').value = cfg.tax_id || '';
+        document.getElementById('cfgPhone').value = cfg.phone || '';
+        document.getElementById('cfgLogoUrl').value = cfg.logo_url || '';
+        document.getElementById('cfgQrUrl').value = cfg.qr_url || '';
+
+        // แสดงรายการห้องพัก/สินค้าเสริม
+        const itemsBody = document.getElementById('itemsBody');
+        itemsBody.innerHTML = '';
+        (res.items || []).forEach(it => addItemRow(it));
+
+        // แสดงรายชื่อผู้ใช้งาน (USER + PASS + ชื่อจริง)
+        const usersBody = document.getElementById('usersBody');
+        usersBody.innerHTML = '';
+        const users = res.userList || res.staffList || [];
+        users.forEach(u => addUserRow(u));
+      } catch (e) {
+        alert('ไม่สามารถโหลดข้อมูลตั้งค่าได้ กรุณาตรวจสอบการเชื่อมต่อ');
+      }
+    }
+
+    function addItemRow(item = { category: 'สินค้าเสริม', name: '', unit: 'ชิ้น', price: 0 }) {
+      const tr = document.createElement('tr');
+      tr.className = 'border-b border-slate-200';
+      tr.innerHTML = `
+        <td class="p-1.5">
+          <select class="border border-slate-300 rounded-lg p-1.5 w-full item-cat">
+            <option value="ห้องพัก" ${item.category === 'ห้องพัก' ? 'selected' : ''}>ห้องพัก</option>
+            <option value="สินค้าเสริม" ${item.category !== 'ห้องพัก' ? 'selected' : ''}>สินค้าเสริม</option>
+          </select>
+        </td>
+        <td class="p-1.5"><input type="text" value="${item.name || ''}" class="border border-slate-300 rounded-lg p-1.5 w-full item-name"></td>
+        <td class="p-1.5"><input type="text" value="${item.unit || ''}" class="border border-slate-300 rounded-lg p-1.5 w-full item-unit"></td>
+        <td class="p-1.5"><input type="number" value="${item.price || 0}" class="border border-slate-300 rounded-lg p-1.5 w-full text-right item-price"></td>
+        <td class="p-1.5 text-center"><button onclick="this.closest('tr').remove()" class="text-rose-500 hover:text-rose-700 font-bold">✕</button></td>
+      `;
+      document.getElementById('itemsBody').appendChild(tr);
+    }
+
+    function addUserRow(u = { user: '', pass: '', fullName: '', role: 'Staff' }) {
+      const tr = document.createElement('tr');
+      tr.className = 'border-b border-slate-200';
+      tr.innerHTML = `
+        <td class="p-1.5"><input type="text" value="${u.user || u.pin || ''}" placeholder="เช่น admin" class="border border-slate-300 rounded-lg p-1.5 w-full u-user"></td>
+        <td class="p-1.5"><input type="text" value="${u.pass || ''}" placeholder="รหัสผ่าน" class="border border-slate-300 rounded-lg p-1.5 w-full u-pass"></td>
+        <td class="p-1.5"><input type="text" value="${u.fullName || ''}" placeholder="ชื่อ-นามสกุลจริง" class="border border-slate-300 rounded-lg p-1.5 w-full u-name"></td>
+        <td class="p-1.5">
+          <select class="border border-slate-300 rounded-lg p-1.5 w-full u-role">
+            <option value="Admin" ${u.role === 'Admin' ? 'selected' : ''}>Admin</option>
+            <option value="Staff" ${u.role !== 'Admin' ? 'selected' : ''}>Staff</option>
+          </select>
+        </td>
+        <td class="p-1.5 text-center"><button onclick="this.closest('tr').remove()" class="text-rose-500 hover:text-rose-700 font-bold">✕</button></td>
+      `;
+      document.getElementById('usersBody').appendChild(tr);
+    }
+
+    // บันทึกการตั้งค่าทั้งหมดกลับลง Google Sheets
+    async function saveAllSettings() {
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ กำลังบันทึกข้อมูล...';
+
+      const config = {
+        hotel_name: document.getElementById('cfgHotelName').value.trim(),
+        bill_prefix: document.getElementById('cfgBillPrefix').value.trim() || 'WG',
+        hotel_address: document.getElementById('cfgHotelAddress').value.trim(),
+        tax_id: document.getElementById('cfgTaxId').value.trim(),
+        phone: document.getElementById('cfgPhone').value.trim(),
+        logo_url: document.getElementById('cfgLogoUrl').value.trim(),
+        qr_url: document.getElementById('cfgQrUrl').value.trim()
+      };
+
+      const items = [];
+      document.querySelectorAll('#itemsBody tr').forEach(tr => {
+        const name = tr.querySelector('.item-name').value.trim();
+        if (name) {
+          items.push({
+            category: tr.querySelector('.item-cat').value,
+            name: name,
+            unit: tr.querySelector('.item-unit').value.trim() || 'รายการ',
+            price: parseFloat(tr.querySelector('.item-price').value) || 0
+          });
+        }
+      });
+
+      const userList = [];
+      document.querySelectorAll('#usersBody tr').forEach(tr => {
+        const user = tr.querySelector('.u-user').value.trim();
+        const pass = tr.querySelector('.u-pass').value.trim();
+        const fullName = tr.querySelector('.u-name').value.trim();
+        if (user && fullName) {
+          userList.push({
+            user: user,
+            pass: pass || '1234',
+            fullName: fullName,
+            role: tr.querySelector('.u-role').value
+          });
+        }
+      });
+
+      try {
+        const res = await callApi({
+          action: 'saveSettings',
+          payload: { config, items, userList }
+        });
+        if (res.success) {
+          localStorage.setItem('wg_pos_config', JSON.stringify(config));
+          alert('✅ บันทึกการตั้งค่าระบบเรียบร้อยแล้วครับ!');
+        } else {
+          alert('เกิดข้อผิดพลาด: ' + (res.message || 'บันทึกไม่สำเร็จ'));
+        }
+      } catch (e) {
+        alert('ไม่สามารถบันทึกข้อมูลได้ กรุณาลองใหม่อีกครั้ง');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '💾 บันทึกการตั้งค่าทั้งหมด';
+      }
+    }
+  </script>
+</body>
+</html>
