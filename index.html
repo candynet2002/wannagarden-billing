@@ -3,251 +3,195 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ระบบหน้าร้านและออกบิล</title>
-  <script src="https://tailwindcss.com"></script>
+  <title>เข้าสู่ระบบ - ระบบหน้าร้านและออกบิล</title>
   <link href="https://googleapis.com" rel="stylesheet">
   <style>
-    /* บังคับซ่อนหน้าที่ไม่ใช้งาน และจัดสีตัวอักษรให้สวยหรู */
-    .hidden { display: none !important; }
-    header { background: rgba(2, 6, 23, 0.85); border-bottom: 1px solid rgba(212, 175, 55, 0.35); padding: 16px 24px; color: #ffffff; }
-    header h2, #pageMenu h3 { color: #ffffff !important; }
-    #pageMenu p, #menuCurrentUser { color: #fde68a !important; }
-    main { max-width: 850px; margin: 0 auto; padding: 24px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-    .gold-gradient-btn { color: #ffffff !important; border-radius: 16px; padding: 20px; cursor: pointer; }
-    .luxury-card { cursor: pointer; border-radius: 16px; padding: 20px; }
-
-    /* บังคับขนาดโลโก้และไอคอนไม่ให้ขยายล้นจอเด็ดขาด */
-    svg { max-width: 48px !important; max-height: 48px !important; }
-    img { max-width: 100px !important; max-height: 100px !important; }
-    #pageLogin { display: flex; justify-content: center; align-items: center; padding: 20px; }
-    .luxury-card { max-width: 400px; width: 100%; margin: 0 auto; padding: 32px; border-radius: 24px; }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Prompt', 'Sarabun', sans-serif;
+      font-family: 'Prompt', sans-serif;
       background: radial-gradient(circle at top right, #064e3b 0%, #0f172a 60%, #020617 100%);
       min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: #1e293b;
     }
-    .luxury-card {
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(16px);
-      border: 1px solid rgba(212, 175, 55, 0.35);
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55), 0 0 25px rgba(212, 175, 55, 0.12);
+    .login-card {
+      background: rgba(255, 255, 255, 0.97);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+      border-radius: 24px;
+      max-width: 390px;
+      width: 100%;
+      padding: 36px 30px;
+      position: relative;
+      overflow: hidden;
     }
-    .gold-gradient-btn {
-      background: linear-gradient(135deg, #d97706 0%, #b45309 50%, #92400e 100%);
-      border: 1px solid rgba(253, 224, 71, 0.4);
-      box-shadow: 0 10px 20px -5px rgba(180, 83, 9, 0.45);
+    .top-bar {
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 6px;
+      background: linear-gradient(90deg, #064e3b, #f59e0b, #064e3b);
     }
-    .gold-gradient-btn:hover {
-      background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
+    .logo-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 18px;
     }
-    .gold-ring {
+    .logo-img {
+      width: 90px; height: 90px;
+      object-fit: contain;
+      border-radius: 18px;
       border: 2px solid #d4af37;
-      box-shadow: 0 0 15px rgba(212, 175, 55, 0.25);
+      padding: 6px;
+      background: #fff;
+      display: none;
+    }
+    .logo-default {
+      width: 80px; height: 80px;
+      border-radius: 20px;
+      border: 2px solid #d4af37;
+      background: linear-gradient(135deg, #064e3b, #0f172a);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+    h1 {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 11px;
+      color: #b45309;
+      letter-spacing: 2px;
+      font-weight: 600;
+      margin-bottom: 26px;
+    }
+    .form-group { margin-bottom: 16px; }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 16px;
+      font-family: 'Prompt', sans-serif;
+      background: #f8fafc;
+      transition: 0.2s;
+    }
+    input:focus {
+      outline: none;
+      border-color: #d97706;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15);
+    }
+    .btn-login {
+      width: 100%;
+      margin-top: 10px;
+      padding: 14px;
+      border: 1px solid rgba(253, 224, 71, 0.4);
+      border-radius: 14px;
+      background: linear-gradient(135deg, #d97706 0%, #b45309 50%, #92400e 100%);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 600;
+      font-family: 'Prompt', sans-serif;
+      cursor: pointer;
+      box-shadow: 0 10px 20px -5px rgba(180, 83, 9, 0.45);
+      transition: 0.2s;
+    }
+    .btn-login:hover { opacity: 0.95; }
+    .btn-login:disabled { opacity: 0.6; cursor: not-allowed; }
+    .alert-box {
+      margin-top: 14px;
+      padding: 10px;
+      border-radius: 10px;
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      color: #e11d48;
+      font-size: 13px;
+      text-align: center;
+      display: none;
     }
   </style>
 </head>
-<body class="text-slate-800 antialiased selection:bg-amber-200 selection:text-emerald-950">
+<body>
 
-  <!-- ========================================== -->
-  <!-- หน้าแรก: หน้าเข้าสู่ระบบ (Luxury Login Screen) -->
-  <!-- ========================================== -->
-  <div id="pageLogin" class="min-h-screen flex items-center justify-center p-5">
-    <div class="luxury-card p-8 sm:p-10 rounded-3xl max-w-sm w-full relative overflow-hidden">
-      
-      <!-- แถบเส้นสีทองประดับด้านบนการ์ด -->
-      <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-800 via-amber-400 to-emerald-800"></div>
+  <div class="login-card">
+    <div class="top-bar"></div>
 
-      <!-- 1. โลโก้บริษัท / สำนักงาน -->
-      <div class="flex justify-center mb-5 mt-1">
-        <img id="loginLogoImg" src="" alt="Logo" class="w-24 h-24 object-contain rounded-2xl gold-ring bg-white p-1.5 hidden">
-        <div id="loginLogoDefault" class="w-20 h-20 rounded-2xl gold-ring bg-gradient-to-br from-emerald-900 to-slate-900 flex items-center justify-center shadow-lg">
-          <svg class="w-10 h-10 text-amber-400" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 01.75-.75h3a.75.75 0 01.75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349m-16.5 11.65V9.35m0 0a3.001 3.001 0 003.75-.615A2.993 2.993 0 009.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 002.25 1.016c.896 0 1.7-.393 2.25-1.016a3.001 3.001 0 003.75.614m-16.5 0a3.004 3.004 0 01-.621-4.72L4.318 3.44A1.5 1.5 0 015.378 3h13.243a1.5 1.5 0 011.06.44l1.19 1.189a3 3 0 01-.621 4.72m-13.5 8.65h3.75a.75.75 0 00.75-.75V13.5a.75.75 0 00-.75-.75H6.75a.75.75 0 00-.75.75v3.75c0 .415.336.75.75.75z" />
-          </svg>
-        </div>
+    <!-- โลโก้สำรอง วรรณา การ์เด้น (จะถูกแทนที่อัตโนมัติเมื่ออัปโหลดโลโก้จริงในหน้าตั้งค่า) -->
+    <div class="logo-wrap">
+      <img id="loginLogoImg" src="" alt="Logo" class="logo-img">
+      <div id="loginLogoDefault" class="logo-default" style="flex-direction: column; padding: 6px;">
+        <span style="font-size: 22px; font-weight: 700; color: #fbbf24; letter-spacing: 1px; line-height: 1;">WG</span>
+        <span style="font-size: 8px; color: #d1fae5; letter-spacing: 0.5px; margin-top: 3px;">WANNA GARDEN</span>
       </div>
-
-      <!-- 2. ชื่อแอป -->
-      <div class="text-center mb-7">
-        <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
-          ระบบหน้าร้านและออกบิล
-        </h1>
-        <p id="loginSubtitle" class="text-xs text-amber-700 font-medium tracking-widest uppercase mt-1">
-          POS &amp; BILLING MANAGEMENT
-        </p>
-      </div>
-
-      <!-- 3. USER + ช่องใส่ชื่อ (จำค่าล่าสุด) -->
-      <div class="mb-4">
-        <label for="loginUser" class="block text-xs font-bold text-slate-600 mb-1.5 tracking-widest uppercase">
-          USER
-        </label>
-        <div class="relative">
-          <input type="text" id="loginUser" placeholder="ระบุชื่อผู้ใช้งาน"
-            class="w-full border border-slate-300 rounded-xl px-4 py-3 text-base text-slate-800 bg-slate-50/70 focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-200/60 focus:outline-none transition">
-        </div>
-      </div>
-
-      <!-- 4. PASS + ช่องใส่รหัส -->
-      <div class="mb-7">
-        <label for="loginPass" class="block text-xs font-bold text-slate-600 mb-1.5 tracking-widest uppercase">
-          PASS
-        </label>
-        <div class="relative">
-          <input type="password" id="loginPass" placeholder="ระบุรหัสผ่าน"
-            class="w-full border border-slate-300 rounded-xl px-4 py-3 text-base text-slate-800 bg-slate-50/70 focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-200/60 focus:outline-none transition">
-        </div>
-      </div>
-
-      <!-- 5. ปุ่มกดเข้าสู่ระบบ -->
-      <button onclick="submitLogin()" id="btnLogin"
-        class="w-full gold-gradient-btn active:scale-[0.98] text-white font-semibold text-base py-3.5 rounded-xl transition tracking-wide">
-        เข้าสู่ระบบ
-      </button>
-
-      <!-- ข้อความแจ้งเตือนกรณีรหัสผิด -->
-      <p id="loginAlert" class="text-rose-600 text-xs text-center mt-3.5 hidden font-medium bg-rose-50 py-2 px-3 rounded-lg border border-rose-200"></p>
-
     </div>
+
+
+    <!-- ชื่อแอป -->
+    <h1>ระบบหน้าร้านและออกบิล</h1>
+    <div class="subtitle">POS &amp; BILLING SYSTEM</div>
+
+    <!-- USER (จำชื่อล่าสุด) -->
+    <div class="form-group">
+      <label for="loginUser">USER</label>
+      <input type="text" id="loginUser" placeholder="ระบุชื่อผู้ใช้งาน">
+    </div>
+
+    <!-- PASS -->
+    <div class="form-group">
+      <label for="loginPass">PASS</label>
+      <input type="password" id="loginPass" placeholder="ระบุรหัสผ่าน">
+    </div>
+
+    <!-- ปุ่มเข้าสู่ระบบ -->
+    <button onclick="submitLogin()" id="btnLogin" class="btn-login">เข้าสู่ระบบ</button>
+
+    <div id="loginAlert" class="alert-box"></div>
   </div>
-  <!-- ========================================== -->
-  <!-- หน้าที่สอง: หน้าเมนูหลัก (Dashboard Menu 5 ปุ่ม) -->
-  <!-- ========================================== -->
-  <div id="pageMenu" class="hidden min-h-screen flex flex-col">
-    
-    <!-- แถบหัวข้อด้านบน -->
-    <header class="bg-slate-950/70 backdrop-blur-md border-b border-amber-500/30 px-5 py-4 sticky top-0 z-40">
-      <div class="max-w-4xl mx-auto flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <img id="menuLogoImg" src="" alt="Logo" class="w-10 h-10 object-contain rounded-xl border border-amber-400/50 bg-white p-0.5 hidden">
-          <div>
-            <h2 id="menuCompanyName" class="text-white font-semibold text-base sm:text-lg tracking-wide">
-              ระบบหน้าร้านและออกบิล
-            </h2>
-            <p class="text-xs text-amber-300/90">
-              ผู้ใช้งาน: <span id="menuCurrentUser" class="font-semibold text-white">-</span>
-            </p>
-          </div>
-        </div>
-        <button onclick="logoutSystem()"
-          class="text-xs sm:text-sm text-amber-200 hover:text-white border border-amber-400/40 hover:bg-amber-500/20 px-3.5 py-2 rounded-xl transition">
-          ออกจากระบบ
-        </button>
-      </div>
-    </header>
 
-    <!-- พื้นที่รวมเมนูหลัก 5 ปุ่ม -->
-    <main class="flex-1 flex items-center justify-center p-5">
-      <div class="max-w-3xl w-full">
-        
-        <div class="text-center mb-8">
-          <span class="text-xs uppercase tracking-[0.25em] text-amber-400 font-semibold">MAIN MENU</span>
-          <h3 class="text-2xl sm:text-3xl font-bold text-white mt-1">เลือกรายการที่ต้องการทำ</h3>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-          
-          <!-- ปุ่มที่ 1: ออกบิล (เด่นพิเศษ สีทองแชมเปญ) -->
-          <button onclick="openModule('billing')"
-            class="sm:col-span-2 gold-gradient-btn p-6 rounded-2xl text-left flex items-center justify-between group active:scale-[0.99] transition">
-            <div class="flex items-center gap-4">
-              <div class="w-14 h-14 rounded-2xl bg-white/15 border border-white/30 flex items-center justify-center text-3xl shadow-inner">
-                🧾
-              </div>
-              <div>
-                <div class="text-xl font-bold text-white tracking-wide">ออกบิล / ขายหน้าร้าน</div>
-                <div class="text-xs sm:text-sm text-amber-100/90 mt-0.5">ออกใบเสร็จรับเงิน A5 และดึงรายการจอง</div>
-              </div>
-            </div>
-            <span class="text-white/80 text-2xl group-hover:translate-x-1 transition">→</span>
-          </button>
-
-          <!-- ปุ่มที่ 2: ดูรายงาน -->
-          <button onclick="openModule('report')"
-            class="luxury-card p-5 rounded-2xl text-left flex items-center gap-4 hover:border-amber-400 active:scale-[0.99] transition group">
-            <div class="w-12 h-12 rounded-xl bg-emerald-950 text-amber-400 flex items-center justify-center text-2xl shrink-0 border border-amber-500/30">
-              📊
-            </div>
-            <div>
-              <div class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-emerald-800">ดูรายงาน</div>
-              <div class="text-xs text-slate-500 mt-0.5">สรุปยอดขายและประวัติบิลย้อนหลัง</div>
-            </div>
-          </button>
-
-          <!-- ปุ่มที่ 3: เช็คสต๊อกสินค้า -->
-          <button onclick="openModule('stock')"
-            class="luxury-card p-5 rounded-2xl text-left flex items-center gap-4 hover:border-amber-400 active:scale-[0.99] transition group">
-            <div class="w-12 h-12 rounded-xl bg-emerald-950 text-amber-400 flex items-center justify-center text-2xl shrink-0 border border-amber-500/30">
-              📦
-            </div>
-            <div>
-              <div class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-emerald-800">เช็คสต๊อกสินค้า</div>
-              <div class="text-xs text-slate-500 mt-0.5">ตรวจสอบจำนวนสินค้าคงเหลือปัจจุบัน</div>
-            </div>
-          </button>
-
-          <!-- ปุ่มที่ 4: นำเข้าสินค้า (เติมสต๊อก) -->
-          <button onclick="openModule('stockIn')"
-            class="luxury-card p-5 rounded-2xl text-left flex items-center gap-4 hover:border-amber-400 active:scale-[0.99] transition group">
-            <div class="w-12 h-12 rounded-xl bg-emerald-950 text-amber-400 flex items-center justify-center text-2xl shrink-0 border border-amber-500/30">
-              📥
-            </div>
-            <div>
-              <div class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-emerald-800">นำเข้าสินค้า</div>
-              <div class="text-xs text-slate-500 mt-0.5">บันทึกรับสินค้าเข้าเพื่อเติมสต๊อก</div>
-            </div>
-          </button>
-
-          <!-- ปุ่มที่ 5: ตั้งค่าระบบ -->
-          <button onclick="openModule('settings')"
-            class="luxury-card p-5 rounded-2xl text-left flex items-center gap-4 hover:border-amber-400 active:scale-[0.99] transition group">
-            <div class="w-12 h-12 rounded-xl bg-emerald-950 text-amber-400 flex items-center justify-center text-2xl shrink-0 border border-amber-500/30">
-              ⚙️
-            </div>
-            <div>
-              <div class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-emerald-800">ตั้งค่าระบบ</div>
-              <div class="text-xs text-slate-500 mt-0.5">โลโก้ หัวบิล QR Code สินค้า และพนักงาน</div>
-            </div>
-          </button>
-
-        </div>
-      </div>
-    </main>
-  </div>
-  <!-- เรียกใช้ไฟล์ตั้งค่ากลาง -->
   <script src="config.js"></script>
   <script>
-    // เมื่อเปิดหน้า index.html ขึ้นมา
     window.addEventListener('DOMContentLoaded', () => {
-      // 1. ดึงชื่อ USER ล่าสุดที่เคยเข้าใช้งานมาใส่รอไว้ในช่อง USER
-      const lastUser = localStorage.getItem('wg_pos_last_user');
-      if (lastUser) {
-        document.getElementById('loginUser').value = lastUser;
+      // ถ้าเคยล็อกอินค้างไว้แล้ว ให้เด้งไปหน้า menu.html ทันที
+      if (localStorage.getItem('wg_pos_staff')) {
+        window.location.href = 'menu.html';
+        return;
       }
 
-      // 2. แสดงโลโก้บริษัท (ถ้าเคยโหลดเก็บไว้แล้ว)
+      // ใส่ชื่อ USER ล่าสุดรอไว้
+      const lastUser = localStorage.getItem('wg_pos_last_user');
+      if (lastUser) document.getElementById('loginUser').value = lastUser;
+
+      // แสดงโลโก้ถ้าเคยตั้งค่าไว้
       const cfg = getCachedConfig();
       if (cfg.logo_url) {
-        document.getElementById('loginLogoImg').src = cfg.logo_url;
-        document.getElementById('loginLogoImg').classList.remove('hidden');
-        document.getElementById('loginLogoDefault').classList.add('hidden');
-      }
-
-      // 3. ถ้าล็อกอินค้างไว้อยู่แล้ว ให้เปิดหน้าเมนูหลักทันที
-      const activeStaff = localStorage.getItem('wg_pos_staff');
-      if (activeStaff) {
-        showMainMenu(JSON.parse(activeStaff));
+        const img = document.getElementById('loginLogoImg');
+        img.src = cfg.logo_url;
+        img.style.display = 'block';
+        document.getElementById('loginLogoDefault').style.display = 'none';
       }
     });
 
-    // กด Enter ที่ช่องรหัสผ่านเพื่อเข้าสู่ระบบ
     document.getElementById('loginPass').addEventListener('keypress', e => {
       if (e.key === 'Enter') submitLogin();
     });
 
-    // ฟังก์ชันกดปุ่มเข้าสู่ระบบ
     async function submitLogin() {
       const user = document.getElementById('loginUser').value.trim();
       const pass = document.getElementById('loginPass').value.trim();
@@ -256,65 +200,35 @@
 
       if (!user || !pass) {
         alertEl.textContent = 'กรุณากรอกทั้ง USER และ PASS ให้ครบถ้วนครับ';
-        alertEl.classList.remove('hidden');
+        alertEl.style.display = 'block';
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = 'กำลังตรวจสอบสิทธิ์...';
-      alertEl.classList.add('hidden');
+      btn.textContent = 'กำลังเข้าสู่ระบบ...';
+      alertEl.style.display = 'none';
 
       try {
-        // ส่งตรวจสอบรหัสผ่านกับ Google Apps Script
-        const res = await callApi({ action: 'verifyLogin', user: user, pass: pass });
+        const res = await callApi({ action: 'verifyLogin', user, pass });
         if (res.success) {
-          // บันทึกชื่อ USER ล่าสุดไว้ในเครื่อง
           localStorage.setItem('wg_pos_last_user', user);
-          // บันทึกข้อมูลพนักงานที่ล็อกอินสำเร็จ
-          const staffData = { user: user, fullName: res.fullName || user, role: res.role || 'Staff' };
-          localStorage.setItem('wg_pos_staff', JSON.stringify(staffData));
-          
-          showMainMenu(staffData);
+          localStorage.setItem('wg_pos_staff', JSON.stringify({
+            user,
+            fullName: res.fullName || user,
+            role: res.role || 'Staff'
+          }));
+          // เด้งไปหน้าเมนูหลัก (menu.html) ทันที
+          window.location.href = 'menu.html';
         } else {
           alertEl.textContent = res.message || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
-          alertEl.classList.remove('hidden');
+          alertEl.style.display = 'block';
         }
-      } catch (err) {
-        alertEl.textContent = 'เชื่อมต่อระบบไม่ได้ กรุณาตรวจสอบลิงก์ API ใน config.js';
-        alertEl.classList.remove('hidden');
+      } catch (e) {
+        alertEl.textContent = 'เชื่อมต่อระบบไม่ได้ กรุณาตรวจสอบ config.js';
+        alertEl.style.display = 'block';
       } finally {
         btn.disabled = false;
         btn.textContent = 'เข้าสู่ระบบ';
-      }
-    }
-
-    // แสดงหน้าที่สอง (หน้าเมนูหลัก 5 ปุ่ม)
-    function showMainMenu(staff) {
-      document.getElementById('pageLogin').classList.add('hidden');
-      document.getElementById('pageMenu').classList.remove('hidden');
-      document.getElementById('menuCurrentUser').textContent = staff.fullName;
-
-      const cfg = getCachedConfig();
-      if (cfg.hotel_name) {
-        document.getElementById('menuCompanyName').textContent = cfg.hotel_name;
-      }
-      if (cfg.logo_url) {
-        document.getElementById('menuLogoImg').src = cfg.logo_url;
-        document.getElementById('menuLogoImg').classList.remove('hidden');
-      }
-    }
-
-    // ฟังก์ชันเปิดหน้าย่อยแต่ละเมนู
-    function openModule(moduleName) {
-      const routes = {
-        billing: 'billing.html',
-        report: 'report.html',
-        stock: 'stock.html',
-        stockIn: 'stock-in.html',
-        settings: 'settings.html'
-      };
-      if (routes[moduleName]) {
-        window.location.href = routes[moduleName];
       }
     }
   </script>

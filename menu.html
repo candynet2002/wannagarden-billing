@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>เมนูหลัก - ระบบหน้าร้านและออกบิล</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Prompt', sans-serif;
+      background: radial-gradient(circle at top right, #064e3b 0%, #0f172a 60%, #020617 100%);
+      min-height: 100vh;
+      color: #1e293b;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: rgba(2, 6, 23, 0.85);
+      border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .header-inner {
+      max-width: 850px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img {
+      width: 42px; height: 42px;
+      object-fit: contain;
+      border-radius: 10px;
+      background: #fff;
+      padding: 3px;
+      border: 1px solid #d4af37;
+      display: none;
+    }
+    .brand h2 { color: #ffffff; font-size: 17px; font-weight: 600; }
+    .brand p { color: #fde68a; font-size: 12px; }
+    .btn-logout {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-family: 'Prompt', sans-serif;
+      cursor: pointer;
+    }
+    .btn-logout:hover { background: rgba(245, 158, 11, 0.2); color: #fff; }
+    main {
+      flex: 1;
+      max-width: 850px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 28px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .title-area { text-align: center; margin-bottom: 24px; }
+    .title-area span { color: #fbbf24; font-size: 11px; letter-spacing: 3px; font-weight: 600; }
+    .title-area h3 { color: #ffffff; font-size: 24px; font-weight: 700; margin-top: 4px; }
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .menu-card {
+      background: rgba(255, 255, 255, 0.97);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-decoration: none;
+      color: #0f172a;
+      box-shadow: 0 15px 30px -10px rgba(0,0,0,0.45);
+      transition: 0.2s;
+    }
+    .menu-card:hover { transform: translateY(-2px); border-color: #f59e0b; }
+    .menu-card.primary {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, #d97706 0%, #b45309 50%, #92400e 100%);
+      color: #ffffff;
+      border: 1px solid rgba(253, 224, 71, 0.5);
+    }
+    .icon-box {
+      width: 52px; height: 52px;
+      border-radius: 14px;
+      background: #064e3b;
+      color: #fbbf24;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      flex-shrink: 0;
+      border: 1px solid rgba(212, 175, 55, 0.4);
+    }
+    .menu-card.primary .icon-box {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+    .menu-title { font-size: 18px; font-weight: 700; }
+    .menu-desc { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <img id="menuLogoImg" src="" alt="Logo">
+        <div>
+          <h2 id="menuCompanyName">ระบบหน้าร้านและออกบิล</h2>
+          <p>ผู้ใช้งาน: <b id="menuCurrentUser">-</b></p>
+        </div>
+      </div>
+      <button onclick="logoutSystem()" class="btn-logout">ออกจากระบบ</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="title-area">
+      <span>MAIN MENU</span>
+      <h3>เลือกรายการที่ต้องการทำ</h3>
+    </div>
+
+    <div class="menu-grid">
+      <!-- 1. ออกบิล -->
+      <a href="billing.html" class="menu-card primary">
+        <div class="icon-box">🧾</div>
+        <div>
+          <div class="menu-title">ออกบิล / ขายหน้าร้าน</div>
+          <div class="menu-desc">ออกใบเสร็จรับเงินขนาด A5 และดึงข้อมูลลูกค้าจากการจอง</div>
+        </div>
+      </a>
+
+      <!-- 2. ตั้งค่าระบบ -->
+      <a href="settings.html" class="menu-card">
+        <div class="icon-box">⚙️</div>
+        <div>
+          <div class="menu-title">ตั้งค่าระบบ</div>
+          <div class="menu-desc">เปลี่ยนโลโก้ หัวบิล QR Code สินค้า และพนักงาน</div>
+        </div>
+      </a>
+
+      <!-- 3. ดูรายงาน -->
+      <a href="report.html" class="menu-card">
+        <div class="icon-box">📊</div>
+        <div>
+          <div class="menu-title">ดูรายงาน</div>
+          <div class="menu-desc">สรุปยอดขายและประวัติการออกบิลย้อนหลัง</div>
+        </div>
+      </a>
+
+      <!-- 4. เช็คสต๊อกสินค้า -->
+      <a href="stock.html" class="menu-card">
+        <div class="icon-box">📦</div>
+        <div>
+          <div class="menu-title">เช็คสต๊อกสินค้า</div>
+          <div class="menu-desc">ตรวจสอบจำนวนสินค้าคงเหลือปัจจุบันในคลัง</div>
+        </div>
+      </a>
+
+      <!-- 5. นำเข้าสินค้า -->
+      <a href="stock-in.html" class="menu-card">
+        <div class="icon-box">📥</div>
+        <div>
+          <div class="menu-title">นำเข้าสินค้า</div>
+          <div class="menu-desc">บันทึกรับสินค้าเข้าเพื่อเติมสต๊อก</div>
+        </div>
+      </a>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    const staff = requireLogin();
+    if (staff) {
+      document.getElementById('menuCurrentUser').textContent = staff.fullName;
+      const cfg = getCachedConfig();
+      if (cfg.hotel_name) document.getElementById('menuCompanyName').textContent = cfg.hotel_name;
+      if (cfg.logo_url) {
+        const img = document.getElementById('menuLogoImg');
+        img.src = cfg.logo_url;
+        img.style.display = 'block';
+      }
+    }
+  </script>
+</body>
+</html>
